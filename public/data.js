@@ -193,7 +193,7 @@ const ITINERARY=[
     "time": "17:00",
     "what": "入住阪急大阪格蘭龍仕柏酒店",
     "where": "GRAND GREEN OSAKA 南館",
-    "note": "Agoda訂單1759063262，連住5晚"
+    "note": "Klook訂單NKU374563，連住5晚（15:00後入住）"
    },
    {
     "time": "18:30",
@@ -362,11 +362,11 @@ const BOOKINGS=[
   "cat": "市區酒店(大阪)",
   "name": "阪急大阪格蘭龍仕柏酒店 (5晚)",
   "dates": "2027/02/20 - 02/25",
-  "id": "1759063262",
-  "platform": "Agoda",
-  "amount": "已在線全額付款 HK$ 7,662.28",
-  "details": "Corner Twin Room (備註大床/禁煙) / 梅田GRAND GREEN南館",
-  "cancel": "2027/02/19前可免費取消"
+  "id": "NKU374563",
+  "platform": "Klook",
+  "amount": "已付款 HK$ 6,483.2（合計 6,828.1，平台優惠 -344.9）",
+  "details": "轉角雙床房 x1 / 2位成人 / 不包早餐 / 15:00後入住，2/25 12:00前退房 / 梅田GRAND GREEN南館",
+  "cancel": "2027/02/18 21:59（日本時間）前可免費取消"
  },
  {
   "cat": "關西特快車票(去)",
@@ -414,7 +414,7 @@ const TIPS={
  "cancel": [
   "登別 第一滝本館：2/9 前免費取消；2/10–12 收 20%；2/13–15 收 50%；前日 80%；當日 100%",
   "札幌 THE GATE HOTEL：2027/02/16 23:59（當地時間）前免費取消",
-  "大阪 阪急格蘭龍仕柏：2027/02/19 前免費取消"
+  "大阪 阪急格蘭龍仕柏（Klook NKU374563）：2027/02/18 21:59（日本時間）前免費取消"
  ],
  "contacts": [
   "警察 110 ｜ 火警/救護 119",
@@ -440,8 +440,8 @@ const SEED_EXPENSES=[
   "id": "seed-hotel-osaka",
   "date": "2027-02-20",
   "category": "住宿",
-  "title": "阪急大阪格蘭龍仕柏 5晚（Agoda）",
-  "amount": 7662.28,
+  "title": "阪急大阪格蘭龍仕柏 5晚（Klook）",
+  "amount": 6483.2,
   "currency": "HKD",
   "payer": "共同",
   "status": "paid",
