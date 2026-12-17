@@ -386,8 +386,24 @@ function showCandidates(cands, f) {
   if (cands[0]) pick(cands[0]);
   $('#gResults').onclick = e => { const b = e.target.closest('.gpick'); if (!b) return; pick(cands[+b.dataset.i]); $('#gResults').querySelectorAll('.gpick').forEach(x => x.classList.toggle('on', x === b)); dupWarning(formValues(), placeEditId); };
 }
-$('#importBtn').addEventListener('click', async () => {
+// Other places from the same post, waiting to be added one by one (survives saving / resetting the form).
+let importOthers = { link: '', text: '', names: [] };
+function renderOthers() {
+  const box = $('#importOthers'), o = importOthers;
+  box.hidden = !o.names.length;
+  box.innerHTML = o.names.length ? `<p class="rate">📌 同一個帖文仲有 ${o.names.length} 個地方未加，撳一個就自動填（加完一個再撳下一個）：</p><div class="row">${o.names.map((n, i) => `<button type="button" class="chip" data-i="${i}">＋ ${esc(n)}</button>`).join('')}<button type="button" class="chip small" data-clear>✕ 唔使喇</button></div>` : '';
+}
+$('#importOthers').addEventListener('click', e => {
+  if (e.target.closest('[data-clear]')) { importOthers = { link: '', text: '', names: [] }; return renderOthers(); }
+  const b = e.target.closest('.chip[data-i]'); if (!b || $('#importBtn').disabled) return;
+  const f = $('#placeForm');
+  if (f.name.value.trim() && !confirm('表格入面嗰個地點未儲存，換做「' + importOthers.names[+b.dataset.i] + '」？')) return;
+  runImport(importOthers.names[+b.dataset.i]);
+});
+$('#importBtn').addEventListener('click', () => runImport(''));
+async function runImport(focus) {
   const f = $('#placeForm'), st = $('#importStatus'), btn = $('#importBtn');
+  if (focus) { f.url.value = importOthers.link; $('#importText').value = importOthers.text; }
   const link = f.url.value.trim(), text = $('#importText').value.trim();
   if (!/^https?:\/\//.test(link)) { f.url.focus(); st.hidden = false; st.textContent = '請先貼條連結'; return; }
   st.hidden = false; btn.disabled = true; btn.textContent = '⏳ 搵緊…'; st.classList.add('busy');
@@ -395,7 +411,7 @@ $('#importBtn').addEventListener('click', async () => {
   const tick = () => { const s = Math.round((Date.now() - t0) / 1000); st.textContent = `⏳ 讀緊帖文、上網核實緊資料…已等 ${s} 秒（通常 30–90 秒，可以照用其他 App，返嚟會繼續）`; };
   tick(); const timer = setInterval(tick, 1000);
   try {
-    const r = await fetch('/api/linkimport', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: link, text }) });
+    const r = await fetch('/api/linkimport', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: link, text, focus }) });
     if (r.status === 503) { st.textContent = '自動填寫未啟用（需要 Anthropic API key）'; return; }
     if (!r.ok) throw 0;
     const { job } = await r.json();
@@ -413,7 +429,11 @@ $('#importBtn').addEventListener('click', async () => {
     if (!d) throw 0;
     const x = d.extracted;
     if (!x) { st.textContent = '讀唔到呢條連結嘅內容。請打開「貼帖文文字」，貼上帖文文字再試。'; $('#importTextBox').open = true; return; }
-    if (!x.found) { st.textContent = `認唔到係邊個地方：${x.reason}。可以貼帖文文字再試，或者自己填。`; $('#importTextBox').open = true; return; }
+    if (!x.found) { st.textContent = `認唔到係邊個地方：${x.reason}。如果店名淨係寫喺影片或者相入面，網站睇唔到影片：請喺下面打店名（幾間就每行一間）再撳 ✨ 自動填寫，或者自己填。`; $('#importTextBox').open = true; return; }
+    const rest = [...new Set((x.others || []).map(n => String(n).trim()).filter(Boolean))].slice(0, 12);
+    if (focus) importOthers.names = importOthers.names.filter(n => n !== focus);
+    else importOthers = { link, text, names: rest };
+    renderOthers();
     f.name.value = x.name_local && x.name_local !== x.name ? `${x.name}（${x.name_local}）` : x.name;
     if (AREAS.includes(x.area)) f.area.value = x.area;
     if (KINDS[x.kind]) f.kind.value = x.kind;
@@ -430,7 +450,7 @@ $('#importBtn').addEventListener('click', async () => {
     ['name', 'area', 'kind', 'note'].forEach(k => { const el = f.elements[k]; el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); });
   } catch { st.textContent = '自動填寫失敗，請再撳一次或者自己填。'; }
   finally { clearInterval(timer); btn.disabled = false; btn.textContent = '✨ 自動填寫'; st.classList.remove('busy'); }
-});
+}
 
 // Google Places: food photos + rating
 async function loadGBox(box) {

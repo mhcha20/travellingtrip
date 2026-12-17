@@ -127,11 +127,11 @@ async function api(req, res, url) {
   if (kind === 'linkimport') {
     if (req.method === 'POST' && !id) {
       if (!process.env.XAI_API_KEY && !process.env.ANTHROPIC_API_KEY) return send(res, 503, { error: 'disabled' });
-      const { url: link, text } = await readBody(req);
+      const { url: link, text, focus } = await readBody(req);
       try { new URL(link); } catch { return send(res, 400, { error: 'bad url' }); }
       const job = 'j' + crypto.randomBytes(8).toString('hex');
       importJobs.set(job, { status: 'running', started: Date.now() });
-      linkimport.importLink(String(link).slice(0, 2000), typeof text === 'string' ? text : '')
+      linkimport.importLink(String(link).slice(0, 2000), typeof text === 'string' ? text : '', typeof focus === 'string' ? focus : '')
         .then(result => importJobs.set(job, { status: 'done', result, started: Date.now() }))
         .catch(e => { console.error('linkimport', e.message); importJobs.set(job, { status: 'error', started: Date.now() }); });
       return send(res, 202, { job });

@@ -56,9 +56,10 @@ async function readPage(raw) {
 
 const SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['found', 'name', 'name_local', 'area', 'kind', 'cuisines', 'maps_query', 'note', 'confidence', 'reason', 'verified', 'sources'],
+  required: ['found', 'others', 'name', 'name_local', 'area', 'kind', 'cuisines', 'maps_query', 'note', 'confidence', 'reason', 'verified', 'sources'],
   properties: {
     found: { type: 'boolean', description: 'true if a specific place (shop, restaurant, hotel, sight) was identified' },
+    others: { type: 'array', items: { type: 'string' }, description: 'When the post (or the pasted text) features several places: the OTHER places besides the one described here, each as official local-language name plus city, e.g. 「回転寿司 根室花まる 札幌」. At most 12. Empty array when there is only one place.' },
     name: { type: 'string', description: 'ONLY the place name in Traditional Chinese as Hong Kong people would say it (keep brand names as-is), optionally with the branch, e.g. 「蟹座 札幌」「米福 梅田店」. Never put descriptions, cuisine or advice in the name; those go in note.' },
     name_local: { type: 'string', description: 'ONLY the official name in Japanese (or the local language), including branch name if any. No descriptions.' },
     cuisines: { type: 'array', items: { type: 'string' }, description: `For food places (and hotel restaurants/breakfasts): 1-4 short Traditional Chinese food-type tags. Prefer these: ${CUISINES.join('、')}. Use a new short tag only if none fit. Empty array for non-food places.` },
@@ -74,16 +75,19 @@ const SCHEMA = {
 };
 
 let client;
-async function identify(url, page, userText) {
+async function identify(url, page, userText, focus) {
   const prompt = `A friend shared this social media link about a place to visit on a trip to Hokkaido and Osaka (Feb 2027).
 URL: ${url}
 ${page.text ? `Public page content:\n${page.text}` : `The page could not be read (status ${page.status ?? 'error'}).`}
-${userText ? `Text the user pasted from the post:\n${userText}` : ''}
+${userText ? `Text the user pasted or typed from the post (may be just place names read off the video or pictures):\n${userText}` : ''}
+${focus ? `The post features several places. Describe THIS one only: ${focus}` : ''}
 
 Identify the specific place the post features, then ALWAYS use web search to verify it before answering, even when the post names it:
 - the official name (Japanese) and the exact branch/address the post refers to,
 - current prices, opening hours, closing days and booking method (posts are often out of date),
 - whether it is still open (not closed or relocated).
+If several places are featured, describe ${focus ? 'the one named above' : 'the first one'} and list the others in "others".
+Many posts are videos whose place names appear only on screen, so the public text may not name any place; names the user typed count as coming from the post.
 If the post does not name the place, use web search to identify it from the details; never guess a name you cannot support.
 In the notes, prefer the verified current facts and mention where they differ from the post. Fill in every field.`;
   if (grok.enabled()) return grok.searchJson({ prompt, schema: SCHEMA, name: 'place' });
@@ -111,11 +115,11 @@ In the notes, prefer the verified current facts and mention where they differ fr
   return JSON.parse(t.text);
 }
 
-async function importLink(url, userText) {
+async function importLink(url, userText, focus) {
   let page = { ok: false, text: '' };
   try { page = await readPage(url); } catch (e) { page = { ok: false, text: '', status: e.message }; }
   if (!page.text && !userText) return { pageOk: false, extracted: null, candidates: [] };
-  const extracted = await identify(url, page, (userText || '').slice(0, 6000));
+  const extracted = await identify(url, page, (userText || '').slice(0, 6000), (focus || '').slice(0, 200));
   let candidates = [];
   if (extracted.found && gplaces.enabled()) {
     try { candidates = (await gplaces.search(extracted.maps_query || extracted.name_local || extracted.name)).slice(0, 3); } catch (e) { console.error('places search', e.message); }

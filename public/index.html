@@ -114,8 +114,9 @@
       <form id="placeForm" class="grid">
         <div class="wide gsearch"><label>來源連結（Threads / IG / 小紅書…）<input name="url" type="url" placeholder="貼條連結，撳 ✨ 自動填寫"></label>
           <button type="button" id="importBtn" class="btn primary">✨ 自動填寫</button></div>
-        <details class="wide" id="importTextBox"><summary>讀唔到條連結？貼帖文文字</summary>
-          <textarea id="importText" rows="3" placeholder="喺 App 長按帖文複製文字，貼喺度再撳 ✨ 自動填寫"></textarea></details>
+        <details class="wide" id="importTextBox"><summary>讀唔到條連結／店名淨係寫喺影片？貼帖文文字或者打店名</summary>
+          <textarea id="importText" rows="3" placeholder="喺 App 長按帖文複製文字貼喺度；影片先寫店名嘅，直接打店名（幾間就每行一間），再撳 ✨ 自動填寫"></textarea></details>
+        <div class="wide" id="importOthers" hidden></div>
         <p class="wide rate" id="importStatus" hidden></p>
         <p class="wide dup-warn" id="dupWarn" hidden></p>
         <div class="wide gsearch"><label>名稱<input name="name" required placeholder="例：二條市場"></label>
